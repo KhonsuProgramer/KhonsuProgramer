@@ -22,11 +22,29 @@ class ProfileStore(context: Context) {
 
     init {
         load()
-        if (_all.value.isEmpty()) {
-            Defaults.all().forEach { save(it) }
-            setActive(ProfileTarget.PC, Defaults.fpsKeyboardMouse().id)
-            setActive(ProfileTarget.CLOUD, Defaults.cloud().id)
+        val firstRun = _all.value.isEmpty()
+        if (firstRun) setActive(ProfileTarget.PC, Defaults.fpsKeyboardMouse().id)
+        seedNewDefaults(firstRun)
+    }
+
+    /**
+     * Añade los perfiles de ejemplo que aún no se han ofrecido (también al actualizar la app),
+     * sin volver a crear los que el usuario borró. Un perfil de nube nuevo pasa a ser el activo.
+     */
+    private fun seedNewDefaults(firstRun: Boolean) {
+        val seeded = prefs.getStringSet("seeded", null)?.toMutableSet()
+            ?: if (firstRun) mutableSetOf() else LEGACY_DEFAULTS.toMutableSet()
+        for (p in Defaults.all()) {
+            if (!seeded.add(p.id)) continue
+            if (get(p.id) == null) save(p)
+            if (p.id == Defaults.cloudShooter().id) setActive(ProfileTarget.CLOUD, p.id)
         }
+        prefs.edit().putStringSet("seeded", seeded).apply()
+    }
+
+    private companion object {
+        /** Perfiles de ejemplo de la primera versión, antes de llevar la cuenta en "seeded". */
+        val LEGACY_DEFAULTS = setOf("fps-kbm", "xbox-pc", "cloud-pad")
     }
 
     private fun load() {
@@ -60,7 +78,7 @@ class ProfileStore(context: Context) {
         val id = prefs.getString("active_${t.name}", null)
         return id?.let(::get)?.takeIf { it.target == t }
             ?: forTarget(t).firstOrNull()
-            ?: (if (t == ProfileTarget.CLOUD) Defaults.cloud() else Defaults.fpsKeyboardMouse()).also { save(it) }
+            ?: (if (t == ProfileTarget.CLOUD) Defaults.cloudShooter() else Defaults.fpsKeyboardMouse()).also { save(it) }
     }
 
     fun setActive(t: ProfileTarget, id: String) = prefs.edit().putString("active_${t.name}", id).apply()

@@ -16,7 +16,21 @@ import com.khonsu.pad.core.profile.ProfileTarget
 import com.khonsu.pad.core.security.Base32
 import com.khonsu.pad.data.SavedPc
 import com.khonsu.pad.game.PcConnection
+import com.khonsu.pad.ui.CloudPickerScreen
 import com.khonsu.pad.ui.EditorScreen
+import com.khonsu.pad.ui.HudLayer
+import com.khonsu.pad.ui.StatusPill
+import com.khonsu.pad.ui.rememberGameSession
+import com.khonsu.pad.ui.sessionProfile
+import com.khonsu.pad.ui.theme.KColors
+import com.khonsu.pad.core.protocol.ControllerState
+import com.khonsu.pad.core.protocol.PadButton
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.performScrollTo
 import com.khonsu.pad.ui.HomeScreen
 import com.khonsu.pad.ui.Navigator
 import com.khonsu.pad.ui.PlayScreen
@@ -67,6 +81,23 @@ class PortraitUiTest {
         rule.onNodeWithText("● FPS · Teclado y ratón", substring = true).assertExists()
         rule.onNodeWithText("Mando Xbox (PC)", substring = true).assertExists()
         rule.screenshot("05-perfiles")
+    }
+
+    @Test
+    fun cloudPickerImportsPcProfile() {
+        val store = KhonsuApp.instance.profiles
+        rule.setContent { KhonsuTheme { CloudPickerScreen(remember { Navigator() }) } }
+        // Perfil de nube por defecto: el de shooter de móvil
+        assertTrue(store.active(ProfileTarget.CLOUD).id == "cloud-shooter")
+        rule.onNodeWithText("Shooter móvil (nube)").assertExists()
+        rule.screenshot("08-nube-elegir-perfil")
+        rule.onNodeWithText("Usar perfil de PC").performScrollTo().performClick()
+        rule.onNodeWithText("FPS · Teclado y ratón").performClick()
+        rule.onNodeWithText("«FPS · Teclado y ratón (nube)» listo").assertExists()
+        val active = store.active(ProfileTarget.CLOUD)
+        assertTrue(active.name == "FPS · Teclado y ratón (nube)" && active.target == ProfileTarget.CLOUD && active.usesGamepad)
+        rule.onNodeWithText("Aceptar").performClick()
+        rule.onNodeWithText("FPS · Teclado y ratón (nube)").assertExists()
     }
 
     @Test
@@ -122,6 +153,38 @@ class LandscapeUiTest {
         rule.screenshot("04-editor")
         rule.onNodeWithText("Acción: Clic izq.").performClick()
         rule.onNodeWithText("Elegir acción").assertExists()
+    }
+
+    @Test
+    fun cloudShooterHudDrivesVirtualGamepad() {
+        val sent = Collections.synchronizedList(mutableListOf<ControllerState>())
+        KhonsuApp.instance.profiles.setActive(ProfileTarget.CLOUD, "cloud-shooter")
+        rule.setContent {
+            KhonsuTheme {
+                val session = rememberGameSession(ProfileTarget.CLOUD)
+                val profile = sessionProfile(session)
+                DisposableEffect(Unit) { session.loop.sink = { sent += it }; onDispose { session.loop.sink = null } }
+                Box(Modifier.fillMaxSize()) {
+                    HudLayer(session, profile)
+                    StatusPill(profile.name, KColors.Good, Modifier.align(Alignment.TopCenter)) {}
+                }
+            }
+        }
+        rule.waitForIdle()
+        // Dedo izquierdo en cualquier punto de la zona, empujado a tope hacia delante; dedo derecho mirando.
+        rule.onRoot().performTouchInput {
+            down(0, Offset(0.10f * w, 0.85f * h))
+            moveTo(0, Offset(0.10f * w, 0.85f * h - 0.25f * h))
+            down(1, Offset(0.80f * w, 0.62f * h)) // Disparar (arrastrar también apunta)
+        }
+        Thread.sleep(150)
+        rule.waitForIdle()
+        rule.screenshot("09-nube-shooter")
+        val s = sent.last()
+        assertTrue("stick izq. a tope: ${s.ly}", s.ly > 30000)
+        assertTrue("correr (L3)", s.buttons and PadButton.L3.bit != 0)
+        assertTrue("disparo (RT)", s.rt == 255)
+        rule.onRoot().performTouchInput { up(0); up(1) }
     }
 
     /**

@@ -79,7 +79,45 @@ object Defaults {
         cloudUrl = url,
     )
 
-    fun all() = listOf(fpsKeyboardMouse(), xboxPc(), cloud())
+    /**
+     * HUD al estilo de los shooters de móvil, para juegos en la nube con mando:
+     * joystick flotante en toda la zona izquierda, deslizar a la derecha para mirar,
+     * disparo a ambos lados y correr automático al llevar el stick al borde.
+     */
+    fun cloudShooter(url: String = CloudServices.all.first().url) = Profile(
+        id = "cloud-shooter",
+        name = "Shooter móvil (nube)",
+        target = ProfileTarget.CLOUD,
+        controls = listOf(
+            // El stick va primero: los botones encima de su zona tienen prioridad.
+            ControlSpec("move", ControlType.STICK, 0.17f, 0.70f, size = 0.30f, w = 0.40f, h = 0.62f, label = "Mover",
+                stick = StickOutput.PadStick(left = true, sprint = PadButton.L3), floating = true, zone = true, color = PURPLE, opacity = 0.45f),
+            ControlSpec("fire", ControlType.BUTTON, 0.80f, 0.62f, size = 0.20f, label = "Disparar",
+                action = Action.Trigger(left = false), dragToAim = true, color = RED),
+            ControlSpec("fire-left", ControlType.BUTTON, 0.09f, 0.36f, size = 0.14f, label = "Disparar",
+                action = Action.Trigger(left = false), dragToAim = true, color = RED),
+            ControlSpec("ads", ControlType.BUTTON, 0.93f, 0.42f, size = 0.15f, label = "Mira",
+                action = Action.Trigger(left = true), dragToAim = true, color = BLUE),
+            ControlSpec("jump", ControlType.BUTTON, 0.93f, 0.78f, size = 0.15f, label = "Saltar", action = Action.Pad(PadButton.A)),
+            ControlSpec("crouch", ControlType.BUTTON, 0.82f, 0.88f, size = 0.12f, label = "Agach.", action = Action.Pad(PadButton.B)),
+            ControlSpec("reload", ControlType.BUTTON, 0.69f, 0.80f, size = 0.11f, label = "Recargar", action = Action.Pad(PadButton.X)),
+            ControlSpec("swap", ControlType.BUTTON, 0.50f, 0.90f, size = 0.12f, label = "Cambiar", action = Action.Pad(PadButton.Y)),
+            ControlSpec("grenade", ControlType.BUTTON, 0.70f, 0.42f, size = 0.11f, label = "Granada", action = Action.Pad(PadButton.RB), color = YELLOW),
+            ControlSpec("tactical", ControlType.BUTTON, 0.80f, 0.30f, size = 0.10f, label = "Táctica", action = Action.Pad(PadButton.LB)),
+            ControlSpec("melee", ControlType.BUTTON, 0.62f, 0.55f, size = 0.10f, label = "Golpe", action = Action.Pad(PadButton.R3)),
+            ControlSpec("dpad", ControlType.DPAD, 0.70f, 0.14f, size = 0.20f, stick = StickOutput.PadDpad, opacity = 0.45f),
+            ControlSpec("map", ControlType.BUTTON, 0.05f, 0.09f, size = 0.09f, label = "Mapa", action = Action.Pad(PadButton.BACK)),
+            ControlSpec("menu", ControlType.BUTTON, 0.13f, 0.09f, size = 0.09f, label = "Menú", action = Action.Pad(PadButton.START)),
+            ControlSpec("gyro", ControlType.BUTTON, 0.21f, 0.09f, size = 0.09f, label = "Giro",
+                action = Action.Gyro(GyroToggleMode.TOGGLE), color = YELLOW),
+        ),
+        gyro = GyroSettings(output = GyroOutputMode.RIGHT_STICK, minSens = 1.2f, maxSens = 2.2f),
+        aim = AimSettings(freeAimOnEmpty = true, freeAimOutput = AimOutput.RIGHT_STICK, touchStickMaxSpeed = 1100f),
+        hud = HudSettings(opacity = 0.85f),
+        cloudUrl = url,
+    )
+
+    fun all() = listOf(fpsKeyboardMouse(), xboxPc(), cloud(), cloudShooter())
 
     /** Plantillas para "Añadir control" en el editor. */
     fun newControl(type: ControlType, target: ProfileTarget): ControlSpec {

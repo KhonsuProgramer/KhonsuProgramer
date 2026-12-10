@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.khonsu.pad.KhonsuApp
+import com.khonsu.pad.core.profile.CloudConverter
 import com.khonsu.pad.core.profile.Defaults
 import com.khonsu.pad.core.profile.Profile
 import com.khonsu.pad.core.profile.ProfileCodec
@@ -64,6 +65,8 @@ private sealed interface ProfileDialog {
     data class Delete(val p: Profile) : ProfileDialog
     data object Import : ProfileDialog
     data object New : ProfileDialog
+    data object FromPc : ProfileDialog
+    data class Converted(val r: CloudConverter.Result) : ProfileDialog
 }
 
 @Composable
@@ -77,7 +80,15 @@ fun ProfilesScreen(nav: Navigator, initialTarget: ProfileTarget) {
 
     fun import(text: String) {
         runCatching { ProfileCodec.fromShareCode(text.removePrefix("khonsupad://profile/")) }
-            .onSuccess { store.save(it); target = it.target; Toast.makeText(context, "Perfil «${it.name}» importado", Toast.LENGTH_SHORT).show() }
+            .onSuccess {
+                if (it.target == ProfileTarget.PC && target == ProfileTarget.CLOUD) {
+                    // Importado desde la pestaña Nube: se adapta al mando directamente.
+                    dialog = ProfileDialog.Converted(importPcProfileToCloud(it))
+                } else {
+                    store.save(it); target = it.target
+                    Toast.makeText(context, "Perfil «${it.name}» importado", Toast.LENGTH_SHORT).show()
+                }
+            }
             .onFailure { Toast.makeText(context, "Código no válido", Toast.LENGTH_SHORT).show() }
     }
 
@@ -97,6 +108,9 @@ fun ProfilesScreen(nav: Navigator, initialTarget: ProfileTarget) {
         }
         if (target == ProfileTarget.PC) {
             Text("Asigna juegos (.exe) a un perfil y se activará solo cuando abras ese juego en el PC.", color = KColors.Muted, fontSize = 13.sp)
+        } else {
+            Text("En la nube el juego ve un mando Xbox. Puedes adaptar cualquier perfil de PC.", color = KColors.Muted, fontSize = 13.sp)
+            OutlinedButton(onClick = { dialog = ProfileDialog.FromPc }) { Text("Usar un perfil de PC") }
         }
 
         for (p in all.filter { it.target == target }) {
@@ -144,6 +158,12 @@ fun ProfilesScreen(nav: Navigator, initialTarget: ProfileTarget) {
                     .setOrientationLocked(false).setDesiredBarcodeFormats(ScanOptions.QR_CODE))
             },
         ) { import(it); dialog = null }
+        ProfileDialog.FromPc -> ImportPcProfileDialog(onDismiss = { dialog = null }) { dialog = ProfileDialog.Converted(it) }
+        is ProfileDialog.Converted -> ConversionResultDialog(
+            d.r,
+            onEdit = { dialog = null; nav.go(Screen.Editor(d.r.profile.id)) },
+            onDismiss = { dialog = null },
+        )
         ProfileDialog.New -> NewProfileDialog(target, onDismiss = { dialog = null }) { p ->
             store.save(p); dialog = null; nav.go(Screen.Editor(p.id))
         }
@@ -278,7 +298,11 @@ private fun ImportDialog(onDismiss: () -> Unit, onScan: () -> Unit, onImport: (S
 private fun NewProfileDialog(target: ProfileTarget, onDismiss: () -> Unit, onCreate: (Profile) -> Unit) {
     var name by remember { mutableStateOf("") }
     val templates = if (target == ProfileTarget.CLOUD) {
-        listOf("Mando Xbox" to Defaults.cloud(), "Vacío" to Defaults.cloud().copy(controls = emptyList()))
+        listOf(
+            "Shooter móvil" to Defaults.cloudShooter(),
+            "Mando Xbox" to Defaults.cloud(),
+            "Vacío" to Defaults.cloud().copy(controls = emptyList()),
+        )
     } else {
         listOf(
             "FPS teclado y ratón" to Defaults.fpsKeyboardMouse(),

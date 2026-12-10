@@ -120,7 +120,14 @@ private fun DrawScope.drawControl(
             val marker = ui.markers.firstOrNull { it.controlId == c.id }
             val origin = if (c.floating && marker != null) Offset(marker.stickCenterX, marker.stickCenterY) else center
             val v = ui.sticks[c.id] ?: Vec2.ZERO
-            if (c.floating && marker == null) {
+            if (c.floating && c.zone && editMode) {
+                // Zona donde aparece el stick
+                val zw = c.w * size.width
+                val zh = c.h * size.height
+                val tl = Offset(center.x - zw / 2, center.y - zh / 2)
+                drawRoundRect(base.copy(alpha = 0.10f), tl, Size(zw, zh), CornerRadius(18.dp.toPx()))
+                drawRoundRect(base.copy(alpha = 0.5f), tl, Size(zw, zh), CornerRadius(18.dp.toPx()), style = stroke)
+            } else if (c.floating && !c.zone && marker == null) {
                 // Zona de toque del stick flotante
                 drawCircle(base.copy(alpha = alpha * 0.12f), r * 1.5f, center)
             }
@@ -157,8 +164,9 @@ private fun DrawScope.drawControl(
     }
 
     if (selected) {
-        val extentW = if (c.type == ControlType.AIM_PAD) c.w * size.width / 2 else r
-        val extentH = if (c.type == ControlType.AIM_PAD) c.h * size.height / 2 else r
+        val rect = c.type == ControlType.AIM_PAD || c.type == ControlType.STICK && c.floating && c.zone
+        val extentW = if (rect) c.w * size.width / 2 else r
+        val extentH = if (rect) c.h * size.height / 2 else r
         drawRoundRect(KColors.Accent, Offset(center.x - extentW - 6, center.y - extentH - 6),
             Size(extentW * 2 + 12, extentH * 2 + 12), CornerRadius(10.dp.toPx()), style = Stroke(3.dp.toPx()))
     } else if (editMode) {

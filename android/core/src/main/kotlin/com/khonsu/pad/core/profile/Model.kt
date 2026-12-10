@@ -48,8 +48,9 @@ enum class GyroToggleMode {
 /** Qué produce un joystick o cruceta táctil. */
 @Serializable
 sealed interface StickOutput {
+    /** Stick del mando; [sprint] se pulsa al llevar el stick al borde hacia delante (correr automático). */
     @Serializable @SerialName("pad")
-    data class PadStick(val left: Boolean) : StickOutput
+    data class PadStick(val left: Boolean, val sprint: PadButton? = null) : StickOutput
 
     @Serializable @SerialName("dpad")
     data object PadDpad : StickOutput
@@ -94,6 +95,8 @@ data class ControlSpec(
     val toggle: Boolean = false,
     /** Joystick flotante: el centro se coloca donde apoyas el dedo. */
     val floating: Boolean = false,
+    /** Joystick flotante con zona: aparece donde toques dentro del rectángulo [w]×[h] (estilo shooter de móvil). */
+    val zone: Boolean = false,
     /** Botón que además apunta al arrastrar el dedo (típico del botón de disparo). */
     val dragToAim: Boolean = false,
     /** ARGB */

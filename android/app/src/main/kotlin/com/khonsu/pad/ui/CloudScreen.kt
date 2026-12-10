@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +23,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,15 +46,22 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.khonsu.pad.KhonsuApp
 import com.khonsu.pad.cloud.CloudBridge
+import com.khonsu.pad.core.profile.CloudConverter
 import com.khonsu.pad.core.profile.CloudServices
 import com.khonsu.pad.core.profile.ProfileTarget
 import com.khonsu.pad.ui.theme.KColors
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CloudPickerScreen(nav: Navigator) {
     var custom by remember { mutableStateOf("https://") }
     var desktop by remember { mutableStateOf(true) }
-    val active = remember { KhonsuApp.instance.profiles.active(ProfileTarget.CLOUD) }
+    val store = KhonsuApp.instance.profiles
+    val all by store.all.collectAsState()
+    var activeId by remember(all) { mutableStateOf(store.active(ProfileTarget.CLOUD).id) }
+    val active = all.firstOrNull { it.id == activeId } ?: store.active(ProfileTarget.CLOUD)
+    var importDialog by remember { mutableStateOf(false) }
+    var converted by remember { mutableStateOf<CloudConverter.Result?>(null) }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -64,6 +75,23 @@ fun CloudPickerScreen(nav: Navigator) {
                 "Inicia sesión con los controles ocultos y después pulsa «Mostrar controles».",
             color = KColors.Muted, fontSize = 13.sp,
         )
+        SectionTitle("Controles")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (p in all.filter { it.target == ProfileTarget.CLOUD }) {
+                FilterChip(
+                    selected = p.id == active.id,
+                    onClick = { store.setActive(ProfileTarget.CLOUD, p.id); activeId = p.id },
+                    label = { Text(p.name) },
+                )
+            }
+        }
+        FlowRow {
+            TextButton(onClick = { nav.go(Screen.Editor(active.id)) }) { Text("Editar HUD") }
+            TextButton(onClick = { nav.go(Screen.Settings(active.id)) }) { Text("Giroscopio") }
+            TextButton(onClick = { importDialog = true }) { Text("Usar perfil de PC") }
+            TextButton(onClick = { nav.go(Screen.Profiles(ProfileTarget.CLOUD)) }) { Text("Perfiles") }
+        }
+        SectionTitle("Servicio")
         for (s in CloudServices.all) {
             Card(
                 Modifier.fillMaxWidth().clickable { nav.go(Screen.Cloud(s.url, desktop)) },
@@ -82,12 +110,13 @@ fun CloudPickerScreen(nav: Navigator) {
         }
         LabeledSwitch("Modo escritorio", desktop,
             "Recomendado: algunos servicios solo ofrecen el juego en navegadores de ordenador.") { desktop = it }
-        Text("Perfil de controles: ${active.name}", color = KColors.Muted, fontSize = 13.sp)
-        Row {
-            TextButton(onClick = { nav.go(Screen.Editor(active.id)) }) { Text("Editar HUD") }
-            TextButton(onClick = { nav.go(Screen.Settings(active.id)) }) { Text("Giroscopio") }
-            TextButton(onClick = { nav.go(Screen.Profiles(ProfileTarget.CLOUD)) }) { Text("Perfiles") }
-        }
+    }
+
+    if (importDialog) {
+        ImportPcProfileDialog(onDismiss = { importDialog = false }) { importDialog = false; converted = it; activeId = it.profile.id }
+    }
+    converted?.let { r ->
+        ConversionResultDialog(r, onEdit = { converted = null; nav.go(Screen.Editor(r.profile.id)) }, onDismiss = { converted = null })
     }
 }
 

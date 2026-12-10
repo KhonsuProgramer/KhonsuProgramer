@@ -124,6 +124,8 @@ class InputMixer {
                 is StickOutput.PadStick -> {
                     val d = deadzone(v)
                     if (s.left) { lx += d.x; ly += d.y } else { rx += d.x; ry += d.y }
+                    // Correr: stick al borde y apuntando hacia delante (±45°).
+                    if (s.sprint != null && v.length >= SPRINT_THRESHOLD && v.y >= v.length * 0.7f) buttons = buttons or s.sprint.bit
                 }
                 StickOutput.PadDpad -> {
                     val dir = directions(v)

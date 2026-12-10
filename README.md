@@ -47,6 +47,24 @@ HUD táctil personalizable + apuntado con giroscopio.
 **Jugar en la nube** → elige el servicio. Se abre su web dentro de la app: inicia sesión con los controles ocultos
 y después pulsa **Mostrar controles**. El juego ve un mando Xbox controlado por tu HUD y el giroscopio.
 
+**Shooter móvil (nube)** es el HUD por defecto, al estilo de los shooters de móvil:
+
+| Control | En el mando |
+|---|---|
+| Joystick flotante: aparece donde toques en la mitad izquierda | Stick izquierdo; a tope hacia delante pulsa L3 (correr) |
+| Deslizar en la zona vacía de la derecha (y el giroscopio) | Stick derecho (mirar) |
+| Disparar (a la derecha y otro a la izquierda; arrastrar también mira) | RT |
+| Mira | LT |
+| Saltar · Agacharse · Recargar · Cambiar arma | A · B · X · Y |
+| Táctica · Granada · Golpe | LB · RB · R3 |
+| Cruceta · Mapa · Menú | Cruceta · View · Menu |
+
+**Usar un perfil de PC en la nube:** en *Jugar en la nube* (o *Perfiles → Nube*) pulsa **Usar perfil de PC**. Se crea una
+copia con la misma disposición y las teclas y el ratón se traducen al mando: clic izq. → RT, clic der. → LT,
+WASD → stick izquierdo (Shift → L3), ratón y zona de apuntado → stick derecho, Espacio → A, C/Ctrl → B, R/E/F → X,
+1/2/rueda → Y, Q → LB, G → RB, V → R3, Esc → Menu, Tab/M → View. Las teclas sin equivalente quedan sin acción y la app
+las enumera para asignarlas en el editor. Un código de perfil de PC importado desde la pestaña *Nube* se adapta igual.
+
 > La app nativa de GeForce NOW (y similares) no acepta mandos virtuales sin root; por eso se usa la versión web del servicio.
 > Si un servicio no carga en el navegador integrado, prueba a cambiar el «Modo escritorio».
 

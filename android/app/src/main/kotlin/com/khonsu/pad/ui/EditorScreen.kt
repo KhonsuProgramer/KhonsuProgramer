@@ -249,13 +249,26 @@ private fun PropertiesPanel(
                             }
                         }
                     }
+                    val current = c.stick
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for ((label, out) in options) {
-                            FilterChip(selected = c.stick == out, onClick = { onChange(c.copy(stick = out)) }, label = { Text(label) })
+                            // El stick del mando conserva su opción de correr al cambiar de lado.
+                            val selected = if (current is StickOutput.PadStick && out is StickOutput.PadStick) current.left == out.left else current == out
+                            FilterChip(selected = selected, onClick = { onChange(c.copy(stick = out)) }, label = { Text(label) })
+                        }
+                    }
+                    if (current is StickOutput.PadStick) {
+                        LabeledSwitch("Correr al llevarlo al borde", current.sprint != null, "Pulsa L3 al empujar el stick a tope hacia delante") {
+                            onChange(c.copy(stick = current.copy(sprint = if (it) PadButton.L3 else null)))
                         }
                     }
                     if (c.type == ControlType.STICK) {
                         LabeledSwitch("Flotante", c.floating, "El centro aparece donde apoyas el dedo") { onChange(c.copy(floating = it)) }
+                        if (c.floating) {
+                            LabeledSwitch("Zona amplia", c.zone, "Aparece en cualquier punto del recuadro, como en los shooters de móvil") {
+                                onChange(c.copy(zone = it))
+                            }
+                        }
                     }
                 }
                 ControlType.AIM_PAD -> {
@@ -266,6 +279,10 @@ private fun PropertiesPanel(
                 }
             }
 
+            if (c.type == ControlType.STICK && c.floating && c.zone) {
+                LabeledSlider("Ancho de la zona", c.w, 0.1f..1f, { "${(it * 100).roundToInt()}%" }) { onChange(c.copy(w = it)) }
+                LabeledSlider("Alto de la zona", c.h, 0.1f..1f, { "${(it * 100).roundToInt()}%" }) { onChange(c.copy(h = it)) }
+            }
             if (c.type == ControlType.AIM_PAD) {
                 LabeledSlider("Ancho", c.w, 0.1f..1f, { "${(it * 100).roundToInt()}%" }) { onChange(c.copy(w = it)) }
                 LabeledSlider("Alto", c.h, 0.1f..1f, { "${(it * 100).roundToInt()}%" }) { onChange(c.copy(h = it)) }

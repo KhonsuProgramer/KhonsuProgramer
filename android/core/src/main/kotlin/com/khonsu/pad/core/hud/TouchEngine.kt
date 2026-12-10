@@ -71,8 +71,8 @@ class TouchEngine(private val nanoClock: () -> Long = System::nanoTime) {
     private fun cx(c: ControlSpec) = c.x * width
     private fun cy(c: ControlSpec) = c.y * height
 
-    private fun hit(c: ControlSpec, x: Float, y: Float, slop: Float = ROUND_SLOP): Boolean = when (c.type) {
-        ControlType.AIM_PAD -> {
+    private fun hit(c: ControlSpec, x: Float, y: Float, slop: Float = ROUND_SLOP): Boolean = when {
+        c.type == ControlType.AIM_PAD || c.type == ControlType.STICK && c.floating && c.zone -> {
             val hw = c.w * width / 2f
             val hh = c.h * height / 2f
             x in (cx(c) - hw)..(cx(c) + hw) && y in (cy(c) - hh)..(cy(c) + hh)
