@@ -48,6 +48,15 @@ class InputMixer {
     private val flicks = HashMap<String, FlickStick>()
     private val aimStick = HashMap<String, FloatArray>()
 
+    /** Continúa los contadores acumulados de una sesión anterior (evita saltos del ratón en el PC). */
+    fun seedCounters(mouseX: Int, mouseY: Int, wheel: Int) {
+        this.mouseX = mouseX
+        this.mouseY = mouseY
+        this.wheel = wheel
+        mouseRemX = 0f
+        mouseRemY = 0f
+    }
+
     fun reset() {
         prevPressed = emptySet()
         gyroToggled = false
@@ -55,7 +64,8 @@ class InputMixer {
         aimStick.clear()
     }
 
-    fun mix(profile: Profile, frame: TouchFrame, gyro: GyroInput, dt: Float, nowMs: Long): MixResult {
+    /** @param extraMouseX cuentas de ratón añadidas tal cual (p. ej. la prueba de 360°). */
+    fun mix(profile: Profile, frame: TouchFrame, gyro: GyroInput, dt: Float, nowMs: Long, extraMouseX: Float = 0f): MixResult {
         val newly = frame.pressed - prevPressed
         prevPressed = frame.pressed
         val controls = profile.controls
@@ -85,7 +95,7 @@ class InputMixer {
         val keys = sortedSetOf<Int>()
         var lx = 0f; var ly = 0f
         var rx = 0f; var ry = 0f
-        var mdx = 0f; var mdy = 0f
+        var mdx = extraMouseX; var mdy = 0f
         val countsPerDeg = profile.aim.countsPer360 / 360f
 
         // --- Botones ---

@@ -99,6 +99,17 @@ class InputTest {
     }
 
     @Test
+    fun seededCountersContinueWithoutJump() {
+        val p = Profile("t", "t")
+        val mixer = InputMixer()
+        mixer.seedCounters(5000, -300, 240)
+        val s = mixer.mix(p, engine().poll(), GyroInput(yawDeg = 0.5f), 0.01f, 0).state
+        assertEquals(5005, s.mouseX)
+        assertEquals(-300, s.mouseY)
+        assertEquals(240, s.wheel)
+    }
+
+    @Test
     fun gyroHoldToDisableActsAsClutch() {
         val clutch = ControlSpec("g", ControlType.BUTTON, 0.5f, 0.5f, size = 0.2f, action = Action.Gyro(GyroToggleMode.HOLD_TO_DISABLE))
         val p = Profile("t", "t", controls = listOf(clutch))
