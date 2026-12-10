@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{54FCF5FF-E870-474D-B9DD-D93529461461}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KhonsuPad.Core", "src\KhonsuPad.Core\KhonsuPad.Core.csproj", "{03E718C3-DD44-4C76-A917-92A0A124FD77}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KhonsuPad.Receiver.Cli", "src\KhonsuPad.Receiver.Cli\KhonsuPad.Receiver.Cli.csproj", "{CC86BA35-C589-4A60-A79D-8ADBA50AFC58}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{711AEFA9-B0EF-4E34-9D7C-7EB464A30171}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KhonsuPad.Core.Tests", "tests\KhonsuPad.Core.Tests\KhonsuPad.Core.Tests.csproj", "{1C5E2563-EC5E-4A51-BB93-A37C827BD6D4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KhonsuPad.Receiver", "src\KhonsuPad.Receiver\KhonsuPad.Receiver.csproj", "{13A954F6-265A-44DA-9C57-17CE63620379}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{03E718C3-DD44-4C76-A917-92A0A124FD77}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{03E718C3-DD44-4C76-A917-92A0A124FD77}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{03E718C3-DD44-4C76-A917-92A0A124FD77}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{03E718C3-DD44-4C76-A917-92A0A124FD77}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CC86BA35-C589-4A60-A79D-8ADBA50AFC58}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CC86BA35-C589-4A60-A79D-8ADBA50AFC58}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CC86BA35-C589-4A60-A79D-8ADBA50AFC58}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CC86BA35-C589-4A60-A79D-8ADBA50AFC58}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1C5E2563-EC5E-4A51-BB93-A37C827BD6D4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1C5E2563-EC5E-4A51-BB93-A37C827BD6D4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1C5E2563-EC5E-4A51-BB93-A37C827BD6D4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1C5E2563-EC5E-4A51-BB93-A37C827BD6D4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{13A954F6-265A-44DA-9C57-17CE63620379}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{13A954F6-265A-44DA-9C57-17CE63620379}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{13A954F6-265A-44DA-9C57-17CE63620379}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{13A954F6-265A-44DA-9C57-17CE63620379}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{03E718C3-DD44-4C76-A917-92A0A124FD77} = {54FCF5FF-E870-474D-B9DD-D93529461461}
+		{CC86BA35-C589-4A60-A79D-8ADBA50AFC58} = {54FCF5FF-E870-474D-B9DD-D93529461461}
+		{1C5E2563-EC5E-4A51-BB93-A37C827BD6D4} = {711AEFA9-B0EF-4E34-9D7C-7EB464A30171}
+		{13A954F6-265A-44DA-9C57-17CE63620379} = {54FCF5FF-E870-474D-B9DD-D93529461461}
+	EndGlobalSection
+EndGlobal

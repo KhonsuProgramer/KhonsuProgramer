@@ -1,0 +1,110 @@
+package com.khonsu.pad.core.profile
+
+import com.khonsu.pad.core.protocol.PadButton
+
+object Defaults {
+    private const val PURPLE = 0xFF7C5CFF
+    private const val RED = 0xFFFF5470
+    private const val GREEN = 0xFF46D28C
+    private const val BLUE = 0xFF4DA3FF
+    private const val YELLOW = 0xFFFFC547
+    private const val WHITE = 0xFFFFFFFF
+
+    private fun key(vk: Int) = Action.Keys(listOf(vk))
+
+    fun fpsKeyboardMouse() = Profile(
+        id = "fps-kbm",
+        name = "FPS · Teclado y ratón",
+        controls = listOf(
+            ControlSpec("move", ControlType.STICK, 0.14f, 0.68f, size = 0.40f, label = "WASD",
+                stick = StickOutput.Keys(0x57, 0x53, 0x41, 0x44, sprint = 0x10), floating = true, color = PURPLE),
+            ControlSpec("fire", ControlType.BUTTON, 0.83f, 0.56f, size = 0.21f, label = "Disparar", action = Action.Mouse(0), dragToAim = true, color = RED),
+            ControlSpec("ads", ControlType.BUTTON, 0.94f, 0.34f, size = 0.15f, label = "Apuntar", action = Action.Mouse(1), color = BLUE),
+            ControlSpec("jump", ControlType.BUTTON, 0.93f, 0.78f, size = 0.16f, label = "Saltar", action = key(0x20)),
+            ControlSpec("crouch", ControlType.BUTTON, 0.81f, 0.86f, size = 0.13f, label = "Agach.", action = key(0x43)),
+            ControlSpec("reload", ControlType.BUTTON, 0.70f, 0.78f, size = 0.12f, label = "R", action = key(0x52)),
+            ControlSpec("use", ControlType.BUTTON, 0.72f, 0.38f, size = 0.12f, label = "E", action = key(0x45)),
+            ControlSpec("grenade", ControlType.BUTTON, 0.60f, 0.88f, size = 0.11f, label = "G", action = key(0x47)),
+            ControlSpec("w1", ControlType.BUTTON, 0.30f, 0.10f, size = 0.10f, label = "1", action = key(0x31)),
+            ControlSpec("w2", ControlType.BUTTON, 0.38f, 0.10f, size = 0.10f, label = "2", action = key(0x32)),
+            ControlSpec("w3", ControlType.BUTTON, 0.46f, 0.10f, size = 0.10f, label = "3", action = key(0x33)),
+            ControlSpec("wup", ControlType.BUTTON, 0.62f, 0.10f, size = 0.09f, label = "▲", action = Action.Wheel(true)),
+            ControlSpec("wdown", ControlType.BUTTON, 0.70f, 0.10f, size = 0.09f, label = "▼", action = Action.Wheel(false)),
+            ControlSpec("esc", ControlType.BUTTON, 0.05f, 0.09f, size = 0.09f, label = "Esc", action = key(0x1B)),
+            ControlSpec("tab", ControlType.BUTTON, 0.13f, 0.09f, size = 0.09f, label = "Tab", action = key(0x09)),
+            ControlSpec("gyro", ControlType.BUTTON, 0.33f, 0.88f, size = 0.12f, label = "Pausa giro",
+                action = Action.Gyro(GyroToggleMode.HOLD_TO_DISABLE), color = YELLOW),
+        ),
+        gyro = GyroSettings(output = GyroOutputMode.MOUSE),
+        aim = AimSettings(freeAimOnEmpty = true),
+        games = listOf("cs2.exe", "VALORANT-Win64-Shipping.exe", "r5apex.exe", "FortniteClient-Win64-Shipping.exe"),
+    )
+
+    private fun xboxControls(): List<ControlSpec> = listOf(
+        ControlSpec("ls", ControlType.STICK, 0.15f, 0.62f, size = 0.36f, label = "L", stick = StickOutput.PadStick(left = true), color = PURPLE),
+        ControlSpec("rs", ControlType.STICK, 0.68f, 0.78f, size = 0.28f, label = "R", stick = StickOutput.PadStick(left = false), color = PURPLE),
+        ControlSpec("dpad", ControlType.DPAD, 0.36f, 0.80f, size = 0.26f, stick = StickOutput.PadDpad),
+        ControlSpec("a", ControlType.BUTTON, 0.88f, 0.72f, size = 0.14f, label = "A", action = Action.Pad(PadButton.A), color = GREEN),
+        ControlSpec("b", ControlType.BUTTON, 0.955f, 0.55f, size = 0.14f, label = "B", action = Action.Pad(PadButton.B), color = RED),
+        ControlSpec("x", ControlType.BUTTON, 0.805f, 0.55f, size = 0.14f, label = "X", action = Action.Pad(PadButton.X), color = BLUE),
+        ControlSpec("y", ControlType.BUTTON, 0.88f, 0.38f, size = 0.14f, label = "Y", action = Action.Pad(PadButton.Y), color = YELLOW),
+        ControlSpec("lt", ControlType.BUTTON, 0.07f, 0.12f, size = 0.13f, label = "LT", action = Action.Trigger(left = true)),
+        ControlSpec("lb", ControlType.BUTTON, 0.17f, 0.12f, size = 0.12f, label = "LB", action = Action.Pad(PadButton.LB)),
+        ControlSpec("rb", ControlType.BUTTON, 0.83f, 0.12f, size = 0.12f, label = "RB", action = Action.Pad(PadButton.RB)),
+        ControlSpec("rt", ControlType.BUTTON, 0.93f, 0.12f, size = 0.13f, label = "RT", action = Action.Trigger(left = false), dragToAim = true),
+        ControlSpec("view", ControlType.BUTTON, 0.42f, 0.10f, size = 0.09f, label = "View", action = Action.Pad(PadButton.BACK)),
+        ControlSpec("guide", ControlType.BUTTON, 0.50f, 0.10f, size = 0.09f, label = "Xbox", action = Action.Pad(PadButton.GUIDE)),
+        ControlSpec("menu", ControlType.BUTTON, 0.58f, 0.10f, size = 0.09f, label = "Menu", action = Action.Pad(PadButton.START)),
+        ControlSpec("l3", ControlType.BUTTON, 0.28f, 0.42f, size = 0.10f, label = "L3", action = Action.Pad(PadButton.L3)),
+        ControlSpec("r3", ControlType.BUTTON, 0.58f, 0.60f, size = 0.10f, label = "R3", action = Action.Pad(PadButton.R3)),
+        ControlSpec("gyro", ControlType.BUTTON, 0.50f, 0.42f, size = 0.11f, label = "Giro", action = Action.Gyro(GyroToggleMode.TOGGLE), color = YELLOW),
+    )
+
+    fun xboxPc() = Profile(
+        id = "xbox-pc",
+        name = "Mando Xbox (PC)",
+        controls = xboxControls(),
+        gyro = GyroSettings(output = GyroOutputMode.RIGHT_STICK, minSens = 1.2f, maxSens = 2.2f),
+        aim = AimSettings(freeAimOnEmpty = true, freeAimOutput = AimOutput.RIGHT_STICK),
+    )
+
+    fun cloud(name: String = "Nube · Mando", url: String = CloudServices.all.first().url) = Profile(
+        id = "cloud-pad",
+        name = name,
+        target = ProfileTarget.CLOUD,
+        controls = xboxControls(),
+        gyro = GyroSettings(output = GyroOutputMode.RIGHT_STICK, minSens = 1.2f, maxSens = 2.2f),
+        aim = AimSettings(freeAimOnEmpty = true, freeAimOutput = AimOutput.RIGHT_STICK),
+        hud = HudSettings(opacity = 0.85f),
+        cloudUrl = url,
+    )
+
+    fun all() = listOf(fpsKeyboardMouse(), xboxPc(), cloud())
+
+    /** Plantillas para "Añadir control" en el editor. */
+    fun newControl(type: ControlType, target: ProfileTarget): ControlSpec {
+        val id = ProfileCodec.newId()
+        val pad = target == ProfileTarget.CLOUD
+        return when (type) {
+            ControlType.BUTTON -> ControlSpec(id, type, 0.5f, 0.5f, size = 0.13f, label = if (pad) "A" else "Espacio",
+                action = if (pad) Action.Pad(PadButton.A) else key(0x20), color = WHITE)
+            ControlType.STICK -> ControlSpec(id, type, 0.5f, 0.5f, size = 0.32f,
+                stick = if (pad) StickOutput.PadStick(true) else StickOutput.Keys(0x57, 0x53, 0x41, 0x44, 0x10), color = PURPLE)
+            ControlType.DPAD -> ControlSpec(id, type, 0.5f, 0.5f, size = 0.26f,
+                stick = if (pad) StickOutput.PadDpad else StickOutput.Keys(0x26, 0x28, 0x25, 0x27))
+            ControlType.AIM_PAD -> ControlSpec(id, type, 0.72f, 0.5f, w = 0.4f, h = 0.6f, label = "Apuntar",
+                aim = if (pad) AimOutput.RIGHT_STICK else AimOutput.MOUSE, opacity = 0.15f)
+        }
+    }
+}
+
+data class CloudService(val name: String, val url: String)
+
+object CloudServices {
+    val all = listOf(
+        CloudService("GeForce NOW", "https://play.geforcenow.com/"),
+        CloudService("Xbox Cloud Gaming", "https://www.xbox.com/play"),
+        CloudService("Boosteroid", "https://cloud.boosteroid.com/"),
+        CloudService("Amazon Luna", "https://luna.amazon.com/"),
+    )
+}
