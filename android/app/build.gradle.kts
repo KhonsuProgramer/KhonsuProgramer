@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -6,6 +7,34 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
+
+/**
+ * Clave de firma fija para que cada versión nueva se instale encima de la anterior.
+ * Se busca en este orden:
+ *  1. Variables de entorno (GitHub Actions): KHONSU_KEYSTORE_FILE, KHONSU_KEYSTORE_PASSWORD,
+ *     KHONSU_KEY_ALIAS, KHONSU_KEY_PASSWORD.
+ *  2. android/keystore.properties (nunca se sube al repositorio): storeFile, storePassword,
+ *     keyAlias, keyPassword.
+ * Si no hay ninguna, la versión release se firma con la clave de depuración y se avisa.
+ */
+data class ReleaseKey(val file: File, val storePassword: String, val alias: String, val keyPassword: String)
+
+val releaseKey: ReleaseKey? = run {
+    val env = System.getenv()
+    env["KHONSU_KEYSTORE_FILE"]?.takeIf { it.isNotBlank() }?.let { path ->
+        return@run ReleaseKey(file(path), env.getValue("KHONSU_KEYSTORE_PASSWORD"),
+            env["KHONSU_KEY_ALIAS"] ?: "khonsupad", env["KHONSU_KEY_PASSWORD"] ?: env.getValue("KHONSU_KEYSTORE_PASSWORD"))
+    }
+    val propsFile = rootProject.file("keystore.properties")
+    if (!propsFile.exists()) return@run null
+    val p = Properties().apply { propsFile.inputStream().use { load(it) } }
+    ReleaseKey(rootProject.file(p.getProperty("storeFile")), p.getProperty("storePassword"),
+        p.getProperty("keyAlias", "khonsupad"), p.getProperty("keyPassword") ?: p.getProperty("storePassword"))
+}
+if (releaseKey == null) logger.warn("KhonsuPad: sin clave de firma fija; el APK release se firma con la clave de depuración.")
+
+// En GitHub Actions cada compilación sube el número de versión, para que Android acepte la actualización.
+val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
 
 android {
     namespace = "com.khonsu.pad"
@@ -15,8 +44,17 @@ android {
         applicationId = "com.khonsu.pad"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = (buildNumber ?: 0) + 1
+        versionName = if (buildNumber != null) "1.0.$buildNumber" else "1.0.0-local"
+    }
+
+    signingConfigs {
+        if (releaseKey != null) create("release") {
+            storeFile = releaseKey.file
+            storePassword = releaseKey.storePassword
+            keyAlias = releaseKey.alias
+            keyPassword = releaseKey.keyPassword
+        }
     }
 
     buildTypes {
@@ -24,9 +62,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Firmada con la clave de depuración para poder instalarla directamente.
-            // Para publicar, configura tu propia clave de firma (ver README).
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 

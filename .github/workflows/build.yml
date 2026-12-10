@@ -41,10 +41,28 @@ jobs:
       - name: Pruebas (núcleo + interfaz + extremo a extremo)
         working-directory: android
         run: ./gradlew :core:test :app:testDebugUnitTest -DcliReceiver=$GITHUB_WORKSPACE/receiver/src/KhonsuPad.Receiver.Cli/bin/Release/net8.0/khonsupad-cli.dll
+      - name: Preparar la clave de firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KHONSU_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/khonsupad-release.jks"
+            echo "KHONSU_KEYSTORE_FILE=$RUNNER_TEMP/khonsupad-release.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Falta el secreto KHONSU_KEYSTORE_BASE64: el APK se firma con una clave de depuración y no se podrá actualizar encima de otras versiones."
+          fi
       - name: Compilar APK
         working-directory: android
+        env:
+          KHONSU_KEYSTORE_PASSWORD: ${{ secrets.KHONSU_KEYSTORE_PASSWORD }}
+          KHONSU_KEY_ALIAS: ${{ secrets.KHONSU_KEY_ALIAS }}
+          KHONSU_KEY_PASSWORD: ${{ secrets.KHONSU_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease
+      - name: Comprobar la firma
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | grep -E "Signer #1 certificate (DN|SHA-256)"
       - uses: actions/upload-artifact@v4
         with:
-          name: KhonsuPad-Android
+          name: KhonsuPad-Android-${{ github.run_number }}
           path: android/app/build/outputs/apk/release/app-release.apk

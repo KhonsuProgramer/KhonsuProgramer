@@ -5,3 +5,7 @@ local.properties
 *.iml
 .kotlin/
 captures/
+# Clave de firma: nunca se sube al repositorio
+keystore.properties
+*.jks
+*.keystore

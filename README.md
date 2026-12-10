@@ -85,8 +85,33 @@ dotnet build ../receiver/src/KhonsuPad.Receiver.Cli -c Release
 ./gradlew :core:test :app:testDebugUnitTest -DcliReceiver=$PWD/../receiver/src/KhonsuPad.Receiver.Cli/bin/Release/net8.0/khonsupad-cli.dll
 ```
 
-El APK de release está firmado con la clave de depuración para instalarlo directamente. Para publicarlo, crea tu propia
-clave y configúrala en `android/app/build.gradle.kts` (`signingConfigs`).
+### Firma del APK (actualizaciones)
+
+El APK de release se firma con una clave fija, para que cada versión nueva se instale encima de la anterior sin
+desinstalar. La clave **nunca** se sube al repositorio (`*.jks` y `keystore.properties` están en `.gitignore`).
+
+- **GitHub Actions** la toma de estos secretos del repositorio (*Settings → Secrets and variables → Actions*):
+
+  | Secreto | Contenido |
+  |---|---|
+  | `KHONSU_KEYSTORE_BASE64` | El archivo `.jks` en base64 (`base64 -w0 khonsupad-release.jks`) |
+  | `KHONSU_KEYSTORE_PASSWORD` | Contraseña del almacén |
+  | `KHONSU_KEY_ALIAS` | Alias de la clave (`khonsupad`) |
+  | `KHONSU_KEY_PASSWORD` | Contraseña de la clave (la misma que la del almacén) |
+
+  Cada compilación usa el número de ejecución como `versionCode` (`1.0.<n>`), así Android acepta la actualización.
+- **En local**, crea `android/keystore.properties`:
+
+  ```properties
+  storeFile=/ruta/a/khonsupad-release.jks
+  storePassword=...
+  keyAlias=khonsupad
+  keyPassword=...
+  ```
+
+Sin clave, el APK se firma con la clave de depuración (con un aviso) y no podrá actualizar una versión firmada.
+**Guarda una copia de seguridad del `.jks` y su contraseña**: si se pierden, no habrá forma de publicar actualizaciones
+de la misma app.
 
 ## Limitaciones conocidas
 - Algunos juegos competitivos con anti-trampas bloquean la entrada simulada o los mandos virtuales.

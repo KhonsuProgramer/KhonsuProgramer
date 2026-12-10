@@ -11,3 +11,7 @@ android/local.properties
 android/.kotlin/
 .idea/
 *.iml
+# Claves de firma
+*.jks
+*.keystore
+keystore.properties
