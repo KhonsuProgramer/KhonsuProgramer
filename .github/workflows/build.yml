@@ -18,7 +18,7 @@ jobs:
         run: dotnet test receiver/tests/KhonsuPad.Core.Tests -c Release
       - name: Publicar ejecutable único
         run: dotnet publish receiver/src/KhonsuPad.Receiver -c Release -o out/receiver
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: KhonsuPad-Receptor-Windows
           path: out/receiver/KhonsuPad.exe
@@ -70,7 +70,7 @@ jobs:
           if grep -q "CN=Android Debug" signer.txt; then
             echo "::warning::APK firmado con la clave de depuración: añade los secretos KHONSU_* para firmarlo con tu clave fija."
           fi
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: KhonsuPad-Android-${{ github.run_number }}
           path: android/app/build/outputs/apk/release/app-release.apk
