@@ -36,6 +36,12 @@ class InputMixer {
         const val DIRECTION_THRESHOLD = 0.35f
         const val SPRINT_THRESHOLD = 0.92f
         private const val AIM_STICK_SMOOTH_SEC = 0.05f
+        /** dp por centímetro físico (160 dp = 1 pulgada). */
+        const val DP_PER_CM = 160f / 2.54f
+
+        /** Cuentas de ratón por dp arrastrado según los ajustes (grados/cm si están definidos). */
+        fun touchCountsPerDp(aim: com.khonsu.pad.core.profile.AimSettings): Float =
+            if (aim.touchDegPerCm > 0f) aim.touchDegPerCm / DP_PER_CM * aim.countsPer360 / 360f else aim.touchSensitivity
     }
 
     private var mouseRemX = 0f
@@ -97,6 +103,13 @@ class InputMixer {
         var rx = 0f; var ry = 0f
         var mdx = extraMouseX; var mdy = 0f
         val countsPerDeg = profile.aim.countsPer360 / 360f
+        // Apuntando (clic derecho o LT): el giroscopio y el táctil usan el multiplicador de ADS.
+        val ads = controls.any { c ->
+            c.type == ControlType.BUTTON && c.id in frame.pressed &&
+                (c.action == Action.Mouse(1) || c.action == Action.Trigger(left = true))
+        }
+        val aimScale = if (ads) profile.gyro.adsMultiplier else 1f
+        val vertical = profile.gyro.verticalRatio
 
         // --- Botones ---
         for (c in controls) {
@@ -159,15 +172,16 @@ class InputMixer {
             val d = frame.aim[id] ?: Vec2.ZERO
             when (output) {
                 AimOutput.MOUSE -> {
-                    mdx += d.x * profile.aim.touchSensitivity
-                    mdy += d.y * profile.aim.touchSensitivity
+                    val k = touchCountsPerDp(profile.aim) * aimScale
+                    mdx += d.x * k
+                    mdy += d.y * k * vertical
                 }
                 AimOutput.RIGHT_STICK -> {
                     // Velocidad de arrastre → deflexión del stick, suavizada para que no tiemble.
                     val s = aimStick.getOrPut(id) { FloatArray(2) }
                     val max = profile.aim.touchStickMaxSpeed
-                    val tx = if (dt > 0f) (d.x / dt / max).coerceIn(-1f, 1f) else 0f
-                    val ty = if (dt > 0f) (-d.y / dt / max).coerceIn(-1f, 1f) else 0f
+                    val tx = if (dt > 0f) (d.x * aimScale / dt / max).coerceIn(-1f, 1f) else 0f
+                    val ty = if (dt > 0f) (-d.y * aimScale * vertical / dt / max).coerceIn(-1f, 1f) else 0f
                     val k = min(1f, dt / AIM_STICK_SMOOTH_SEC)
                     s[0] += (tx - s[0]) * k
                     s[1] += (ty - s[1]) * k
@@ -181,13 +195,13 @@ class InputMixer {
         if (gyroActive) {
             when (profile.gyro.output) {
                 GyroOutputMode.MOUSE -> {
-                    mdx += gyro.yawDeg * countsPerDeg
-                    mdy -= gyro.pitchDeg * countsPerDeg
+                    mdx += gyro.yawDeg * countsPerDeg * aimScale
+                    mdy -= gyro.pitchDeg * countsPerDeg * aimScale
                 }
                 GyroOutputMode.RIGHT_STICK -> {
                     val max = profile.gyro.stickMaxRate.coerceAtLeast(1f)
-                    var vx = gyro.yawRate / max
-                    var vy = gyro.pitchRate / max
+                    var vx = gyro.yawRate * aimScale / max
+                    var vy = gyro.pitchRate * aimScale / max
                     val m = hypot(vx, vy)
                     if (m > 0.002f) {
                         val comp = profile.gyro.stickDeadzoneComp.coerceIn(0f, 0.5f)

@@ -32,7 +32,7 @@ object Defaults {
             ControlSpec("wdown", ControlType.BUTTON, 0.73f, 0.10f, size = 0.09f, label = "▼", action = Action.Wheel(false)),
             ControlSpec("esc", ControlType.BUTTON, 0.05f, 0.09f, size = 0.09f, label = "Esc", action = key(0x1B)),
             ControlSpec("tab", ControlType.BUTTON, 0.13f, 0.09f, size = 0.09f, label = "Tab", action = key(0x09)),
-            ControlSpec("gyro", ControlType.BUTTON, 0.33f, 0.88f, size = 0.12f, label = "Pausa giro",
+            ControlSpec("gyro", ControlType.BUTTON, 0.33f, 0.88f, size = 0.12f, label = "Pausa",
                 action = Action.Gyro(GyroToggleMode.HOLD_TO_DISABLE), color = YELLOW),
         ),
         gyro = GyroSettings(output = GyroOutputMode.MOUSE),
@@ -117,7 +117,87 @@ object Defaults {
         cloudUrl = url,
     )
 
-    fun all() = listOf(fpsKeyboardMouse(), xboxPc(), cloud(), cloudShooter())
+    /** Una tecla del HUD de shooter: etiqueta y acción en una posición fija. */
+    private class Slot(val id: String, val x: Float, val y: Float, val size: Float, val color: Long = WHITE)
+
+    // Disposición común de los perfiles de shooter de PC (giroscopio como ratón, estilo minimalista).
+    // La parte central superior queda libre para la píldora de estado.
+    private val slotMap = Slot("map", 0.05f, 0.09f, 0.09f)
+    private val slotInv = Slot("inv", 0.13f, 0.09f, 0.09f)
+    private val slotEsc = Slot("esc", 0.21f, 0.09f, 0.09f)
+    private val slotCal = Slot("cal", 0.29f, 0.09f, 0.09f)
+    private val slotW1 = Slot("w1", 0.67f, 0.09f, 0.09f)
+    private val slotW2 = Slot("w2", 0.74f, 0.09f, 0.09f)
+    private val slotUlt = Slot("ult", 0.91f, 0.17f, 0.11f, YELLOW)
+    private val slotTac = Slot("tac", 0.80f, 0.30f, 0.10f)
+    private val slotPing = Slot("ping", 0.60f, 0.30f, 0.10f)
+    private val slotUse = Slot("use", 0.70f, 0.42f, 0.11f)
+    private val slotNade = Slot("nade", 0.62f, 0.57f, 0.10f)
+    private val slotMelee = Slot("melee", 0.58f, 0.74f, 0.10f)
+    private val slotReload = Slot("reload", 0.69f, 0.80f, 0.11f)
+    private val slotHeal = Slot("heal", 0.48f, 0.88f, 0.11f, GREEN)
+    private val slotCrouch = Slot("crouch", 0.82f, 0.88f, 0.12f)
+    private val slotJump = Slot("jump", 0.93f, 0.77f, 0.15f)
+
+    private fun btn(s: Slot, label: String, action: Action) =
+        ControlSpec(s.id, ControlType.BUTTON, s.x, s.y, size = s.size, label = label, action = action, color = s.color, opacity = 0.6f)
+
+    private fun shooterPc(id: String, name: String, game: GameInfo, extra: List<ControlSpec>) = Profile(
+        id = id,
+        name = name,
+        controls = listOf(
+            // Rueda de movimiento de 8 sectores en toda la zona izquierda; llevarla al borde hacia delante = correr.
+            ControlSpec("move", ControlType.STICK, 0.16f, 0.66f, size = 0.34f, w = 0.33f, h = 0.62f, label = "",
+                stick = StickOutput.Keys(0x57, 0x53, 0x41, 0x44, sprint = 0x10), floating = true, zone = true, color = PURPLE, opacity = 0.5f),
+            ControlSpec("fire", ControlType.BUTTON, 0.80f, 0.60f, size = 0.19f, label = "Disparar", action = Action.Mouse(0), dragToAim = true, color = RED, opacity = 0.6f),
+            ControlSpec("fire-left", ControlType.BUTTON, 0.08f, 0.27f, size = 0.12f, label = "Disparar", action = Action.Mouse(0), dragToAim = true, color = RED, opacity = 0.6f),
+            ControlSpec("ads", ControlType.BUTTON, 0.93f, 0.42f, size = 0.15f, label = "Mira", action = Action.Mouse(1), dragToAim = true, color = BLUE, opacity = 0.6f),
+            btn(slotJump, "Saltar", key(0x20)),
+            btn(slotReload, "Recargar", key(0x52)),
+            btn(slotUse, "Usar", key(0x45)),
+            btn(slotTac, "Táctica", key(0x51)),
+            btn(slotMelee, "Golpe", key(0x56)),
+            btn(slotPing, "Ping", Action.Mouse(2)),
+            btn(slotEsc, "Esc", key(0x1B)),
+            btn(slotCal, "Calibrar", Action.Calibrate),
+            // "Embrague": mientras lo mantienes, el giroscopio se pausa para recolocar el móvil.
+            ControlSpec("gyro", ControlType.BUTTON, 0.36f, 0.88f, size = 0.11f, label = "Pausa",
+                action = Action.Gyro(GyroToggleMode.HOLD_TO_DISABLE), color = YELLOW, opacity = 0.6f),
+        ) + extra,
+        gyro = GyroSettings(
+            output = GyroOutputMode.MOUSE, axisMode = GyroAxisMode.PLAYER,
+            minSens = 1.6f, maxSens = 3.2f, minThreshold = 8f, maxThreshold = 90f,
+            tightening = 2f, smoothThreshold = 5f, smoothTimeSec = 0.06f, verticalRatio = 0.85f,
+        ),
+        aim = Games.apply(AimSettings(freeAimOnEmpty = true, freeAimOutput = AimOutput.MOUSE, touchDegPerCm = 16f), game, game.defaultSens),
+        hud = HudSettings(outline = true),
+        games = game.exes,
+    )
+
+    fun apexPc() = shooterPc("apex-pc", "Apex Legends (PC)", Games.apex, listOf(
+        btn(slotCrouch, "Agach.", key(0x11)),
+        btn(slotUlt, "Ulti", key(0x5A)),
+        btn(slotNade, "Granada", key(0x47)),
+        btn(slotHeal, "Curar", key(0x34)),
+        btn(slotW1, "1", key(0x31)),
+        btn(slotW2, "2", key(0x32)),
+        btn(slotMap, "Mapa", key(0x4D)),
+        btn(slotInv, "Mochila", key(0x09)),
+    ))
+
+    /** Las teclas de Warzone cambian entre temporadas: se puede reasignar cualquiera en el editor. */
+    fun warzonePc() = shooterPc("warzone-pc", "Warzone (PC)", Games.warzone, listOf(
+        btn(slotCrouch, "Agach.", key(0x43)),
+        btn(slotUlt, "Tumbarse", key(0x11)),
+        btn(slotNade, "Letal", key(0x47)),
+        btn(slotHeal, "Placa", key(0x34)),
+        btn(slotW1, "Cambiar", Action.Wheel(up = true)),
+        btn(slotW2, "Mejora", key(0x58)),
+        btn(slotMap, "Mapa", key(0x4D)),
+        btn(slotInv, "Marcador", key(0x09)),
+    ))
+
+    fun all() = listOf(fpsKeyboardMouse(), xboxPc(), cloud(), cloudShooter(), apexPc(), warzonePc())
 
     /** Plantillas para "Añadir control" en el editor. */
     fun newControl(type: ControlType, target: ProfileTarget): ControlSpec {

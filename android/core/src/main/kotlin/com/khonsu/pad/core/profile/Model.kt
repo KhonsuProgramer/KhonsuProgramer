@@ -141,6 +141,10 @@ data class GyroSettings(
     val stickMaxRate: Float = 360f,
     /** Modo stick: compensa la zona muerta interna del juego (0..0.5). */
     val stickDeadzoneComp: Float = 0.18f,
+    /** Sensibilidad vertical respecto a la horizontal (muchos prefieren algo menos de 1). */
+    val verticalRatio: Float = 1f,
+    /** Multiplicador mientras mantienes apuntar (clic derecho o LT), para giroscopio y táctil. */
+    val adsMultiplier: Float = 1f,
 )
 
 @Serializable
@@ -154,6 +158,11 @@ data class AimSettings(
     /** Arrastrar en cualquier zona vacía de la mitad derecha apunta. */
     val freeAimOnEmpty: Boolean = true,
     val freeAimOutput: AimOutput = AimOutput.MOUSE,
+    /** Grados de cámara por centímetro arrastrado (modo ratón). 0 = usar [touchSensitivity] en cuentas. */
+    val touchDegPerCm: Float = 0f,
+    /** Juego del que se calculó [countsPer360] (ver [Games]) y su sensibilidad de ratón. */
+    val game: String? = null,
+    val gameSens: Float? = null,
 )
 
 @Serializable
@@ -164,6 +173,8 @@ data class HudSettings(
     val edgeLighting: Boolean = true,
     val hapticOnPress: Boolean = true,
     val snapToGrid: Boolean = true,
+    /** Estilo minimalista: solo contornos, para tapar lo mínimo del juego. */
+    val outline: Boolean = false,
 )
 
 @Serializable

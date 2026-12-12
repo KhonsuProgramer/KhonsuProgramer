@@ -31,12 +31,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import com.khonsu.pad.ui.HomeScreen
 import com.khonsu.pad.ui.Navigator
 import com.khonsu.pad.ui.PlayScreen
 import com.khonsu.pad.ui.ProfilesScreen
 import com.khonsu.pad.ui.SettingsScreen
 import com.khonsu.pad.ui.theme.KhonsuTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -105,6 +107,25 @@ class PortraitUiTest {
         rule.setContent { KhonsuTheme { SettingsScreen(remember { Navigator() }, "fps-kbm") } }
         rule.onNodeWithText("Sensibilidad lenta").assertExists()
         rule.screenshot("06-ajustes-giroscopio")
+    }
+
+    @Test
+    fun apexSettingsComputeExactSensitivity() {
+        rule.setContent { KhonsuTheme { SettingsScreen(remember { Navigator() }, "apex-pc") } }
+        rule.onNodeWithText("Juego y sensibilidad").performScrollTo()
+        rule.screenshot("11-ajustes-apex")
+        // Apex: 0,022°/cuenta; con sensibilidad 2 → 360 / (0,022 × 2) ≈ 8182 cuentas por vuelta.
+        rule.onNodeWithText("Sensibilidad del ratón en Apex Legends").performScrollTo().performTextReplacement("2")
+        rule.waitForIdle()
+        val aim = KhonsuApp.instance.profiles.get("apex-pc")!!.aim
+        assertEquals(8182f, aim.countsPer360, 1f)
+        assertEquals(2f, aim.gameSens)
+        rule.onNodeWithText("Call of Duty: Warzone").performScrollTo().performClick()
+        rule.waitForIdle()
+        val wz = KhonsuApp.instance.profiles.get("apex-pc")!!
+        assertEquals("warzone", wz.aim.game)
+        assertTrue(wz.games.contains("cod.exe"))
+        KhonsuApp.instance.profiles.save(com.khonsu.pad.core.profile.Defaults.apexPc())
     }
 }
 
@@ -185,6 +206,36 @@ class LandscapeUiTest {
         assertTrue("correr (L3)", s.buttons and PadButton.L3.bit != 0)
         assertTrue("disparo (RT)", s.rt == 255)
         rule.onRoot().performTouchInput { up(0); up(1) }
+    }
+
+    @Test
+    fun apexHudWheelRunsAndShoots() {
+        val sent = Collections.synchronizedList(mutableListOf<ControllerState>())
+        KhonsuApp.instance.profiles.setActive(ProfileTarget.PC, "apex-pc")
+        rule.setContent {
+            KhonsuTheme {
+                val session = rememberGameSession(ProfileTarget.PC)
+                val profile = sessionProfile(session)
+                DisposableEffect(Unit) { session.loop.sink = { sent += it }; onDispose { session.loop.sink = null } }
+                Box(Modifier.fillMaxSize()) { HudLayer(session, profile) }
+            }
+        }
+        rule.waitForIdle()
+        // Rueda: el dedo cae en cualquier punto de la zona y se lleva al borde hacia delante → W + Mayús (correr).
+        rule.onRoot().performTouchInput {
+            down(0, Offset(0.14f * w, 0.78f * h))
+            moveTo(0, Offset(0.14f * w, 0.78f * h - 0.30f * h))
+            down(1, Offset(0.80f * w, 0.60f * h))
+        }
+        Thread.sleep(150)
+        rule.waitForIdle()
+        rule.screenshot("10-hud-apex")
+        val s = sent.last()
+        assertTrue("W: ${s.keys.toList()}", 0x57 in s.keys)
+        assertTrue("correr con Mayús", 0x10 in s.keys)
+        assertTrue("disparo", s.mouseButtons and 0x01 != 0)
+        rule.onRoot().performTouchInput { up(0); up(1) }
+        KhonsuApp.instance.profiles.setActive(ProfileTarget.PC, "fps-kbm")
     }
 
     /**

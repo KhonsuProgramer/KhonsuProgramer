@@ -305,6 +305,8 @@ private fun NewProfileDialog(target: ProfileTarget, onDismiss: () -> Unit, onCre
         )
     } else {
         listOf(
+            "Apex Legends" to Defaults.apexPc(),
+            "Warzone" to Defaults.warzonePc(),
             "FPS teclado y ratón" to Defaults.fpsKeyboardMouse(),
             "Mando Xbox" to Defaults.xboxPc(),
             "Vacío" to Defaults.fpsKeyboardMouse().copy(controls = emptyList()),

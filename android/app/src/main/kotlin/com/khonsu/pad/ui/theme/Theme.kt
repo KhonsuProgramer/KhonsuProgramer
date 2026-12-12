@@ -17,6 +17,7 @@ object KColors {
     val Good = Color(0xFF46D28C)
     val Warn = Color(0xFFFFC547)
     val Bad = Color(0xFFFF5470)
+    val Cyan = Color(0xFF5CE1E6)
 }
 
 private val scheme = darkColorScheme(

@@ -78,7 +78,7 @@ fun HudCanvas(
         if (profile.hud.edgeLighting && ui.gyroActive) drawEdgeLight(ui)
         val globalAlpha = (profile.hud.opacity * profile.hud.brightness).coerceIn(0.05f, 1.5f)
         for (c in profile.controls) {
-            drawControl(c, ui, measurer, globalAlpha, c.id == selectedId, editMode)
+            drawControl(c, ui, measurer, globalAlpha, c.id == selectedId, editMode, profile.hud.outline)
         }
         if (profile.hud.touchMarkers && !editMode) {
             for (m in ui.markers) {
@@ -101,9 +101,12 @@ private fun DrawScope.drawControl(
     globalAlpha: Float,
     selected: Boolean,
     editMode: Boolean,
+    outline: Boolean,
 ) {
     val base = Color(c.color)
     val alpha = (c.opacity * globalAlpha).coerceIn(0.05f, 1f)
+    // Estilo minimalista: casi sin relleno en reposo, para ver el juego a través de los controles.
+    val restFill = if (outline) 0.08f else 0.55f
     val center = Offset(c.x * size.width, c.y * size.height)
     val r = c.size * size.height / 2f
     val pressed = c.id in ui.pressed
@@ -112,7 +115,7 @@ private fun DrawScope.drawControl(
 
     when (c.type) {
         ControlType.BUTTON -> {
-            drawCircle(base.copy(alpha = if (pressed) (alpha * 1.8f).coerceAtMost(0.95f) else alpha * 0.55f), r, center)
+            drawCircle(base.copy(alpha = if (pressed) (alpha * 1.8f).coerceAtMost(0.95f) else alpha * restFill), r, center)
             drawCircle(strokeColor, r, center, style = stroke)
             drawLabel(measurer, labelFor(c), center, r * 1.7f, alpha, r)
         }
@@ -131,12 +134,18 @@ private fun DrawScope.drawControl(
                 // Zona de toque del stick flotante
                 drawCircle(base.copy(alpha = alpha * 0.12f), r * 1.5f, center)
             }
-            drawCircle(base.copy(alpha = alpha * 0.35f), r, origin)
-            drawCircle(strokeColor, r, origin, style = stroke)
-            val knob = Offset(origin.x + v.x * r * 0.62f, origin.y - v.y * r * 0.62f)
-            drawCircle(base.copy(alpha = if (marker != null) (alpha * 1.6f).coerceAtMost(0.9f) else alpha * 0.8f), r * 0.42f, knob)
-            drawCircle(strokeColor, r * 0.42f, knob, style = stroke)
-            drawLabel(measurer, c.label.ifBlank { stickLabel(c.stick) }, knob, r * 0.8f, alpha, r * 0.42f)
+            val keys = c.stick as? StickOutput.Keys
+            if (keys != null) {
+                drawMoveWheel(keys, v, origin, r, base, alpha, strokeColor, stroke, outline)
+                if (marker == null && c.label.isNotBlank()) drawLabel(measurer, c.label, origin, r, alpha, r * 0.42f)
+            } else {
+                drawCircle(base.copy(alpha = alpha * if (outline) 0.06f else 0.35f), r, origin)
+                drawCircle(strokeColor, r, origin, style = stroke)
+                val knob = Offset(origin.x + v.x * r * 0.62f, origin.y - v.y * r * 0.62f)
+                drawCircle(base.copy(alpha = if (marker != null) (alpha * 1.6f).coerceAtMost(0.9f) else alpha * 0.8f), r * 0.42f, knob)
+                drawCircle(strokeColor, r * 0.42f, knob, style = stroke)
+                drawLabel(measurer, c.label.ifBlank { stickLabel(c.stick) }, knob, r * 0.8f, alpha, r * 0.42f)
+            }
         }
         ControlType.DPAD -> {
             val v = ui.sticks[c.id] ?: Vec2.ZERO
@@ -148,7 +157,7 @@ private fun DrawScope.drawControl(
                 val cy = center.y + d.y * r * 0.62f
                 val tl = Offset(cx - arm, cy - arm)
                 val sz = Size(arm * 2, arm * 2)
-                drawRoundRect(base.copy(alpha = if (on) (alpha * 1.8f).coerceAtMost(0.95f) else alpha * 0.5f), tl, sz, CornerRadius(arm * 0.4f))
+                drawRoundRect(base.copy(alpha = if (on) (alpha * 1.8f).coerceAtMost(0.95f) else alpha * (if (outline) 0.08f else 0.5f)), tl, sz, CornerRadius(arm * 0.4f))
                 drawRoundRect(strokeColor, tl, sz, CornerRadius(arm * 0.4f), style = stroke)
             }
         }
@@ -172,6 +181,45 @@ private fun DrawScope.drawControl(
     } else if (editMode) {
         drawCircle(Color.White.copy(alpha = 0.4f), 3.dp.toPx(), center)
     }
+}
+
+/**
+ * Movimiento con teclas como rueda de 8 sectores (como los HUD de PC con giroscopio): se ilumina la dirección
+ * activa y, si el stick corre, el arco de arriba. Mismos umbrales que [com.khonsu.pad.core.hud.InputMixer].
+ */
+private fun DrawScope.drawMoveWheel(
+    keys: StickOutput.Keys, v: Vec2, origin: Offset, r: Float, base: Color, alpha: Float,
+    strokeColor: Color, stroke: Stroke, outline: Boolean,
+) {
+    val active = KColors.Cyan
+    drawCircle(base.copy(alpha = alpha * if (outline) 0.05f else 0.25f), r, origin)
+    val len = v.length
+    if (len >= com.khonsu.pad.core.hud.InputMixer.DIRECTION_THRESHOLD) {
+        // Sector 0 = derecha y en sentido antihorario; en pantalla los ángulos van en sentido horario.
+        val angle = Math.toDegrees(kotlin.math.atan2(v.y.toDouble(), v.x.toDouble())).toFloat()
+        val sector = ((angle / 45f).let { kotlin.math.round(it) }.toInt() + 8) % 8
+        drawArc(active.copy(alpha = 0.55f), -45f * sector - 22.5f, 45f, true, Offset(origin.x - r, origin.y - r), Size(r * 2, r * 2))
+    }
+    drawCircle(strokeColor, r, origin, style = stroke)
+    for (i in 0 until 8) {
+        val a = Math.toRadians((22.5 + 45.0 * i)).toFloat()
+        val dir = Offset(kotlin.math.cos(a), -kotlin.math.sin(a))
+        drawLine(strokeColor.copy(alpha = strokeColor.alpha * 0.6f), origin + dir * (r * 0.28f), origin + dir * r, stroke.width * 0.7f)
+    }
+    drawCircle(strokeColor.copy(alpha = strokeColor.alpha * 0.6f), r * 0.28f, origin, style = stroke)
+    if (keys.sprint != null) {
+        // Arco de correr: empuja hasta aquí hacia delante.
+        val sprinting = len >= com.khonsu.pad.core.hud.InputMixer.SPRINT_THRESHOLD && v.y >= len * 0.7f
+        val ar = r * 1.14f
+        drawArc(
+            if (sprinting) active else strokeColor.copy(alpha = strokeColor.alpha * 0.7f),
+            -135f, 90f, false, Offset(origin.x - ar, origin.y - ar), Size(ar * 2, ar * 2),
+            style = Stroke(width = stroke.width * if (sprinting) 2.5f else 1.4f, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+        )
+    }
+    // Dedo
+    val knob = Offset(origin.x + v.x * r * 0.8f, origin.y - v.y * r * 0.8f)
+    if (len > 0.01f) drawCircle(Color.White.copy(alpha = 0.5f), r * 0.16f, knob)
 }
 
 private fun DrawScope.drawLabel(measurer: TextMeasurer, text: String, center: Offset, maxWidth: Float, alpha: Float, r: Float) {

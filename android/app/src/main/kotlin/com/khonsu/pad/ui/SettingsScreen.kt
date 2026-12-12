@@ -1,5 +1,11 @@
 package com.khonsu.pad.ui
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
+import com.khonsu.pad.core.hud.InputMixer
+import com.khonsu.pad.core.profile.Games
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,6 +84,8 @@ fun SettingsScreen(nav: Navigator, profileId: String) {
 
         GyroPreview(p)
 
+        if (pc) GameSection(p, ::save)
+
         SectionTitle("Giroscopio")
         LabeledSwitch("Apuntar con giroscopio", g.enabled) { save(p.copy(gyro = g.copy(enabled = it))) }
         Text("Salida", color = KColors.Muted, fontSize = 13.sp)
@@ -105,7 +113,15 @@ fun SettingsScreen(nav: Navigator, profileId: String) {
             "Reduce el pulso de la mano sin zona muerta brusca") { save(p.copy(gyro = g.copy(tightening = it))) }
         LabeledSlider("Suavizado", g.smoothThreshold, 0f..20f, { "%.0f °/s".format(it) },
             "Suaviza solo los movimientos lentos; los rápidos van directos") { save(p.copy(gyro = g.copy(smoothThreshold = it))) }
-        LabeledSwitch("Calibración automática", g.autoCalibrate, "Corrige la deriva cuando el móvil está quieto") {
+        LabeledSlider("Sensibilidad vertical", g.verticalRatio, 0.3f..1.5f, { "${(it * 100).roundToInt()}%" },
+            "Respecto a la horizontal. Algo menos del 100% ayuda a no perder la altura de la mira") {
+            save(p.copy(gyro = g.copy(verticalRatio = (it * 20f).roundToInt() / 20f)))
+        }
+        LabeledSlider("Multiplicador al apuntar (ADS)", g.adsMultiplier, 0.2f..1.5f, { "${(it * 100).roundToInt()}%" },
+            "Mientras mantienes Mira (clic derecho o LT), para el giroscopio y el táctil") {
+            save(p.copy(gyro = g.copy(adsMultiplier = (it * 20f).roundToInt() / 20f)))
+        }
+        LabeledSwitch("Calibración automática", g.autoCalibrate, "Corrige la deriva solo cuando el móvil está en reposo") {
             save(p.copy(gyro = g.copy(autoCalibrate = it)))
         }
         if (g.output == GyroOutputMode.RIGHT_STICK) {
@@ -117,11 +133,19 @@ fun SettingsScreen(nav: Navigator, profileId: String) {
 
         SectionTitle("Apuntado")
         if (pc) {
-            LabeledSlider("Cuentas de ratón por vuelta (360°)", a.countsPer360, 300f..20000f, { "${it.roundToInt()}" },
-                "Calíbralo con «Prueba de 360°» en el menú de juego: el personaje debe dar exactamente una vuelta") {
-                save(p.copy(aim = a.copy(countsPer360 = (it / 10f).roundToInt() * 10f)))
+            if (Games.byId(a.game) == null) {
+                LabeledSlider("Cuentas de ratón por vuelta (360°)", a.countsPer360, 300f..60000f, { "${it.roundToInt()}" },
+                    "Calíbralo con «Prueba de 360°» en el menú de juego, o elige tu juego arriba para calcularlo exacto") {
+                    save(p.copy(aim = a.copy(countsPer360 = (it / 10f).roundToInt() * 10f)))
+                }
             }
-            LabeledSlider("Sensibilidad táctil", a.touchSensitivity, 0.2f..10f, { "%.1f".format(it) }) { save(p.copy(aim = a.copy(touchSensitivity = it))) }
+            // Grados por centímetro: la cámara táctil se siente igual en cualquier juego.
+            val degPerCm = if (a.touchDegPerCm > 0f) a.touchDegPerCm else
+                a.touchSensitivity * InputMixer.DP_PER_CM * 360f / a.countsPer360.coerceAtLeast(1f)
+            LabeledSlider("Cámara táctil", degPerCm.coerceIn(2f, 60f), 2f..60f, { "%.0f° por cm".format(it) },
+                "Cuánto gira la cámara al arrastrar 1 cm en la zona de apuntado") {
+                save(p.copy(aim = a.copy(touchDegPerCm = it.roundToInt().toFloat())))
+            }
         }
         LabeledSwitch("Apuntar en zonas vacías", a.freeAimOnEmpty, "Arrastra en cualquier zona libre de la mitad derecha") {
             save(p.copy(aim = a.copy(freeAimOnEmpty = it)))
@@ -139,6 +163,7 @@ fun SettingsScreen(nav: Navigator, profileId: String) {
         SectionTitle("HUD")
         LabeledSlider("Opacidad general", h.opacity, 0.1f..1.5f, { "${(it * 100).roundToInt()}%" }) { save(p.copy(hud = h.copy(opacity = it))) }
         LabeledSlider("Brillo", h.brightness, 0.3f..1.5f, { "${(it * 100).roundToInt()}%" }) { save(p.copy(hud = h.copy(brightness = it))) }
+        LabeledSwitch("Estilo minimalista", h.outline, "Controles solo con contorno: tapan menos el juego") { save(p.copy(hud = h.copy(outline = it))) }
         LabeledSwitch("Marcadores de toque", h.touchMarkers) { save(p.copy(hud = h.copy(touchMarkers = it))) }
         LabeledSwitch("Luz en los bordes al girar", h.edgeLighting, "Indica la dirección y la velocidad del giroscopio") {
             save(p.copy(hud = h.copy(edgeLighting = it)))
@@ -204,4 +229,44 @@ private fun RateBar(label: String, rate: Float) {
         }
         Text("${rate.roundToInt()}°/s", Modifier.padding(start = 8.dp), fontSize = 12.sp)
     }
+}
+
+/** Juego y sensibilidad: con la sensibilidad del juego se calcula la conversión exacta (1° de móvil = 1° en el juego). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GameSection(p: Profile, save: (Profile) -> Unit) {
+    val a = p.aim
+    val game = Games.byId(a.game)
+    SectionTitle("Juego y sensibilidad")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (g in Games.all) {
+            FilterChip(game?.id == g.id, {
+                // Al elegir el juego también se asocian sus ejecutables para el cambio automático de perfil.
+                save(p.copy(aim = Games.apply(a, g, a.gameSens?.takeIf { game?.id == g.id } ?: g.defaultSens),
+                    games = (p.games + g.exes).distinct()))
+            }, { Text(g.name) })
+        }
+        FilterChip(game == null, { save(p.copy(aim = a.copy(game = null, gameSens = null))) }, { Text("Otro (a mano)") })
+    }
+    if (game == null) return
+    var text by remember(game.id) { mutableStateOf("%s".format(a.gameSens ?: game.defaultSens)) }
+    OutlinedTextField(
+        text,
+        { t ->
+            text = t
+            t.replace(',', '.').toFloatOrNull()?.takeIf { it > 0f && it < 1000f }?.let { save(p.copy(aim = Games.apply(a, game, it))) }
+        },
+        Modifier.fillMaxWidth().padding(top = 6.dp),
+        label = { Text("Sensibilidad del ratón en ${game.name}") },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+    )
+    val step = Games.stepDegrees(game, a.gameSens ?: game.defaultSens)
+    Text(
+        "1° de móvil = 1° en el juego × la sensibilidad del giroscopio. Vuelta completa: ${a.countsPer360.roundToInt()} cuentas. " +
+            "Cada cuenta gira %.3f°".format(step) +
+            if (step > 0.05) ": para más precisión en movimientos pequeños baja la sensibilidad del juego (y escribe aquí la misma)." else ".",
+        color = if (step > 0.05) KColors.Warn else KColors.Muted, fontSize = 12.sp,
+    )
+    Text(game.tips, color = KColors.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
 }

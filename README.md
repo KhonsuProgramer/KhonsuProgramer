@@ -23,7 +23,7 @@ HUD táctil personalizable + apuntado con giroscopio.
 | Salida | Teclado y ratón | Teclado y ratón **+ mando Xbox 360 virtual** (sticks analógicos, gatillos) |
 | Vibración | — | La vibración del juego llega al móvil |
 | Perfiles | Uno | **Varios**, cambio **automático según el juego** abierto en el PC, se comparten por **QR** |
-| Giroscopio | Sensibilidad | Modo "player space" (gravedad), anti-temblor, suavizado por niveles, aceleración, embrague, calibración automática, **flick stick**, prueba de 360° |
+| Giroscopio | Sensibilidad | **Sensibilidad exacta por juego** (Apex, Warzone, CS2, Valorant, Overwatch), ADS y vertical aparte, modo "player space" (gravedad), anti-temblor, suavizado por niveles, aceleración, embrague, calibración automática, **flick stick**, prueba de 360° |
 | Juegos en la nube desde el móvil | — | **GeForce NOW, Xbox Cloud, Boosteroid, Luna…** con mando virtual, sin mando físico ni PC |
 | Seguridad | — | Paquetes firmados (HMAC-SHA256) con clave por sesión; seguro anti-teclas-pegadas |
 | Teclas | Códigos virtuales | **Códigos de escaneo**: funcionan en más juegos (DirectInput/RawInput) |
@@ -67,6 +67,25 @@ las enumera para asignarlas en el editor. Un código de perfil de PC importado d
 
 > La app nativa de GeForce NOW (y similares) no acepta mandos virtuales sin root; por eso se usa la versión web del servicio.
 > Si un servicio no carga en el navegador integrado, prueba a cambiar el «Modo escritorio».
+
+### Apex Legends y Warzone (cámara exacta)
+Hay perfiles listos **Apex Legends (PC)** y **Warzone (PC)** con interfaz minimalista: rueda de movimiento de 8 sectores
+en toda la zona izquierda (el dedo cae donde sea; llevarla al borde hacia delante = correr), botones solo con contorno y
+el pulgar derecho libre para mirar con el giroscopio.
+
+En **Ajustes → Juego y sensibilidad** elige el juego y escribe **la misma sensibilidad de ratón que tienes en el juego**.
+La app calcula la conversión exacta con el ángulo por cuenta de cada motor (Apex 0,022°, Warzone 0,0066°, CS2 0,022°,
+Valorant 0,07°, Overwatch 0,0066°): con sensibilidad de giroscopio 1, girar el móvil 1° gira la cámara 1°. No hace falta la
+prueba de 360°. Cuanto más baja la sensibilidad del juego, más finos los pasos (Apex a 5 → 0,11° por cuenta; a 2 → 0,044°).
+
+- **Sensibilidad vertical**: porcentaje respecto a la horizontal (85 % por defecto: la mira no se te va arriba y abajo).
+- **Multiplicador al apuntar (ADS)**: mientras mantienes *Mira* (clic derecho o LT), giroscopio y táctil se escalan.
+- **Cámara táctil en grados por centímetro**: arrastrar 1 cm gira lo mismo en cualquier juego.
+- **Calibración automática corregida**: antes, girar muy despacio (seguir a un enemigo lejano) se confundía con deriva y la
+  cámara se quedaba corta (2,6° de 16°). Ahora solo se recalibra cuando el móvil está realmente quieto.
+
+En el juego: aceleración del ratón desactivada y multiplicador de ADS por mira en 1,0. Las teclas de Warzone cambian entre
+temporadas: cualquier botón se reasigna en el editor.
 
 ### Perfiles por juego
 En **Perfiles → ⋮ → Juegos asociados** añade el ejecutable (por ejemplo `cs2.exe`). Con la partida abierta en el PC, el

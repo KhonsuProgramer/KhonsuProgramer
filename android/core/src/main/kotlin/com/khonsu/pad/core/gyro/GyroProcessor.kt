@@ -25,14 +25,24 @@ data class GyroStep(val yawDeg: Float, val pitchDeg: Float, val yawRate: Float, 
 class GyroProcessor(var settings: GyroSettings) {
     companion object {
         const val RAD_TO_DEG = 57.29578f
-        private const val STILL_RATE = 2.5f        // °/s: por debajo, el móvil se considera quieto
-        private const val STILL_TIME_SEC = 1.2f
-        private const val AUTO_CAL_ALPHA = 0.02f
+        /**
+         * Calibración automática. Antes bastaba con girar a menos de 2,5 °/s durante 1,2 s para que el giro
+         * se tomara por deriva y se absorbiera en ~0,1 s: al seguir despacio a un enemigo la cámara se paraba.
+         * Ahora el móvil tiene que estar de verdad en reposo (media cerca del sesgo y poco ruido) y la
+         * corrección es lenta, así que un giro lento y constante nunca se pierde.
+         */
+        private const val STILL_MEAN = 1.0f        // °/s: media (filtrada) máxima respecto al sesgo
+        private const val STILL_NOISE = 0.8f       // °/s: ruido máximo (desviación típica)
+        private const val STILL_TIME_SEC = 1.5f
+        private const val MEAN_TAU_SEC = 0.25f
+        private const val AUTO_CAL_TAU_SEC = 3f
         private const val SMOOTH_BUFFER = 64
         private const val PLAYER_YAW_RELAX = 1.41f
     }
 
     private val bias = FloatArray(3)
+    private val mean = FloatArray(3)
+    private var noiseVar = 0f
     private var stillTime = 0f
     private var manualCalTime = -1f
     private val manualSum = FloatArray(3)
@@ -83,9 +93,24 @@ class GyroProcessor(var settings: GyroSettings) {
         val g = FloatArray(3) { raw[it] - bias[it] }
         val mag = sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2])
         if (settings.autoCalibrate) {
-            if (mag < STILL_RATE) {
+            val k = min(1f, dt / MEAN_TAU_SEC)
+            var dev2 = 0f
+            var off2 = 0f
+            for (i in 0..2) {
+                val d = raw[i] - mean[i]
+                dev2 += d * d
+                mean[i] += d * k
+                val o = mean[i] - bias[i]
+                off2 += o * o
+            }
+            noiseVar += (dev2 - noiseVar) * k
+            val still = mag < 4f * STILL_MEAN && sqrt(off2) < STILL_MEAN && sqrt(noiseVar) < STILL_NOISE
+            if (still) {
                 stillTime += dt
-                if (stillTime > STILL_TIME_SEC) for (i in 0..2) bias[i] += (raw[i] - bias[i]) * AUTO_CAL_ALPHA
+                if (stillTime > STILL_TIME_SEC) {
+                    val c = min(1f, dt / AUTO_CAL_TAU_SEC)
+                    for (i in 0..2) bias[i] += (mean[i] - bias[i]) * c
+                }
             } else {
                 stillTime = 0f
             }
@@ -128,7 +153,7 @@ class GyroProcessor(var settings: GyroSettings) {
         val sens = settings.minSens + (settings.maxSens - settings.minSens) * f
 
         val yawRate = yaw * sens
-        val pitchRate = pitch * sens
+        val pitchRate = pitch * sens * settings.verticalRatio
         return GyroStep(yawRate * dt, pitchRate * dt, yawRate, pitchRate)
     }
 
