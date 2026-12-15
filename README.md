@@ -77,6 +77,17 @@ npm run android:open   # abre el proyecto en Android Studio
 
 Desde Android Studio: **Build > Build Bundle(s) / APK(s)** para generar el APK o el AAB para Google Play.
 
+Sin Android Studio, con el SDK de Android y JDK 21 instalados:
+
+```bash
+npm run android:sync
+cd android && ./gradlew assembleDebug   # APK en android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+El flujo de GitHub Actions `.github/workflows/android-apk.yml` hace lo mismo en cada push que toca la aplicación y deja el APK en el artefacto `khonsu-replay-android`.
+
+El APK de depuración sirve para instalarlo directamente en el móvil. Para publicar en Google Play hay que firmar una versión de lanzamiento (`./gradlew bundleRelease`) con tu propia clave; guarda esa clave a salvo, porque todas las actualizaciones deben firmarse con ella.
+
 ### PWA
 
 `npm run build` genera en `dist/` una web instalable (con service worker) que puedes publicar en cualquier hosting estático.
