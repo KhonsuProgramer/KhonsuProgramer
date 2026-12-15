@@ -64,6 +64,8 @@ npm run dist:mac   # .dmg (se ejecuta en un Mac)
 npm run dist:linux # AppImage y .deb
 ```
 
+El instalador NSIS se compila mejor en Windows: desde Linux o macOS, electron-builder necesita Wine. El flujo de GitHub Actions `.github/workflows/windows-installer.yml` lo compila en un runner de Windows en cada push que toca la aplicación; cuando el flujo está en la rama principal, también se puede lanzar a mano desde **Actions > Instalador de Windows > Run workflow**. El instalador y la versión portable quedan en el artefacto `khonsu-replay-windows` de esa ejecución.
+
 ### Android
 
 Requiere Android Studio (con el SDK de Android).

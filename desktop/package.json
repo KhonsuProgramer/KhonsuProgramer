@@ -4,13 +4,14 @@
   "version": "0.1.0",
   "description": "Khonsu Replay para PC (Windows, macOS y Linux)",
   "private": true,
+  "author": "Khonsu Replay",
   "main": "main.cjs",
   "scripts": {
     "web": "npm --prefix .. run build && node copy-web.cjs",
     "start": "npm run web && electron .",
-    "dist:win": "npm run web && electron-builder --win",
-    "dist:mac": "npm run web && electron-builder --mac",
-    "dist:linux": "npm run web && electron-builder --linux"
+    "dist:win": "npm run web && electron-builder --win --publish never",
+    "dist:mac": "npm run web && electron-builder --mac --publish never",
+    "dist:linux": "npm run web && electron-builder --linux --publish never"
   },
   "devDependencies": {
     "electron": "^37.0.0",
@@ -19,11 +20,38 @@
   "build": {
     "appId": "com.khonsu.replay",
     "productName": "Khonsu Replay",
-    "directories": { "output": "release" },
-    "files": ["main.cjs", "web/**/*"],
-    "win": { "target": ["nsis", "portable"], "icon": "web/icon-512.png" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
-    "mac": { "target": ["dmg"], "category": "public.app-category.finance", "icon": "web/icon-512.png" },
-    "linux": { "target": ["AppImage", "deb"], "category": "Office", "icon": "web/icon-512.png" }
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "web/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "web/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.finance",
+      "icon": "web/icon-512.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office",
+      "icon": "web/icon-512.png"
+    }
   }
 }
