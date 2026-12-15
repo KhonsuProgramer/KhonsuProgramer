@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+.DS_Store
+android/app/build/
+android/.gradle/
+android/build/
+desktop/node_modules/
+desktop/release/
+desktop/web/
