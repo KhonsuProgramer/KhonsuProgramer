@@ -1,0 +1,6 @@
+{
+  "appId": "com.khonsu.replay",
+  "appName": "Khonsu Replay",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false }
+}
